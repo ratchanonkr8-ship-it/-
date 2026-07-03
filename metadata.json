@@ -1,0 +1,6 @@
+{
+  "name": "เรือนรับรอง มทบ.34",
+  "description": "Sleek Apple-inspired hotel booking and room management system",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

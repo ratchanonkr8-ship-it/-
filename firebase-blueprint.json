@@ -1,0 +1,28 @@
+{
+  "entities": {
+    "booking": {
+      "title": "Booking",
+      "description": "A single booking record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number", "description": "Unique timestamp identifier" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "rooms": { "type": "array", "description": "List of room IDs", "items": { "type": "string" } },
+        "checkIn": { "type": "string" },
+        "checkOut": { "type": "string" },
+        "notes": { "type": "string" },
+        "actualCheckIn": { "type": "string", "description": "Nullable string timestamp" },
+        "actualCheckOut": { "type": "string", "description": "Nullable string timestamp" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "name", "phone", "rooms", "checkIn", "checkOut", "notes"]
+    }
+  },
+  "firestore": {
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/booking" },
+      "description": "All bookings for the hotel"
+    }
+  }
+}

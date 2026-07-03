@@ -1,0 +1,48 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Phase 4: Primitive Definition
+    function isValidId(id) { 
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); 
+    }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isSignedIn() { return request.auth != null; }
+
+    // Phase 4.1: Global Safety Net
+    match /{document=**} { 
+      allow read, write: if false; 
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll(['id', 'name', 'phone', 'rooms', 'checkIn', 'checkOut', 'notes', 'createdAt'])
+        && data.id is number
+        && data.name is string && data.name.size() <= 100
+        && data.phone is string && data.phone.size() <= 20
+        && data.rooms is list && data.rooms.size() <= 9
+        && data.checkIn is string && data.checkIn.size() <= 30
+        && data.checkOut is string && data.checkOut.size() <= 30
+        && data.notes is string && data.notes.size() <= 1000
+        // Timestamp bounds
+        && data.createdAt == request.time;
+    }
+
+    match /bookings/{bookingId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn(); // Let's simplify and allow all signed in users to view bookings.
+      
+      allow create: if isSignedIn() 
+        && isValidId(bookingId) 
+        && isValidBooking(incoming())
+        && incoming().keys().hasOnly(['id', 'name', 'phone', 'rooms', 'checkIn', 'checkOut', 'notes', 'actualCheckIn', 'actualCheckOut', 'createdAt']);
+
+      allow update: if isSignedIn()
+        && incoming().diff(existing()).affectedKeys().hasAny(['name', 'phone', 'rooms', 'checkIn', 'checkOut', 'notes', 'actualCheckIn', 'actualCheckOut'])
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt;
+
+      allow delete: if isSignedIn();
+    }
+  }
+}

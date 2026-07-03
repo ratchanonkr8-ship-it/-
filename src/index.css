@@ -1,0 +1,92 @@
+@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  /* Structured, disciplined military font stack */
+  --font-sans: "Chakra Petch", "Sarabun", -apple-system, BlinkMacSystemFont, "SF Pro", "Helvetica Neue", "Segoe UI", sans-serif;
+  --font-serif: "Chakra Petch", Georgia, serif;
+  
+  --color-warm-indigo: #2b3a2b; /* Deep Military Olive Green */
+  --color-hotel-gold: #c5a059; /* Brass Gold representing military insignia */
+  --color-hotel-sage: #586953; /* Tactical Sage/Khaki tones */
+  --color-hotel-charcoal: #1c1f1c; /* Dark Charcoal */
+  --color-hotel-sand: #f4f1ea; /* Off-White Muted Sand bg */
+  
+  --shadow-apple-soft: 0 4px 30px rgba(43, 58, 43, 0.05), 0 1px 3px rgba(0, 0, 0, 0.02);
+  --shadow-apple-floating: 0 20px 48px -12px rgba(43, 58, 43, 0.12), 0 8px 16px -8px rgba(0, 0, 0, 0.04);
+  --shadow-apple-modal: 0 30px 60px -15px rgba(28, 31, 28, 0.2), 0 10px 24px -10px rgba(0, 0, 0, 0.05);
+}
+
+/* Custom CSS to inject Apple Squircle styling and Glassmorphism */
+@layer base {
+  body {
+    background-color: var(--color-warm-indigo); /* Deep Military Olive Green (#2b3a2b) */
+    background-image: 
+      radial-gradient(at 0% 0%, rgba(88, 105, 83, 0.5) 0, transparent 60%),
+      radial-gradient(at 100% 0%, rgba(197, 160, 89, 0.15) 0, transparent 50%),
+      radial-gradient(at 50% 100%, rgba(20, 28, 20, 0.8) 0, transparent 70%),
+      linear-gradient(135deg, #1f2a1f 0%, #2b3a2b 50%, #162016 100%);
+    background-attachment: fixed;
+    color: var(--color-hotel-sand); /* Sand/Khaki for default text contrast on dark body background */
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  /* Make sure inputs and scrollbars look native & slick */
+  input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(0.2) sepia(0.2) saturate(0.5);
+    cursor: pointer;
+  }
+}
+
+/* Smooth squircle styling resembling Apple's continuous curve */
+.ios-squircle {
+  border-radius: 28px;
+  /* clip-path: url('#squircle-clip'); -- or standard border-radius which works beautifully on all modern layouts */
+}
+
+.ios-squircle-button {
+  border-radius: 14px;
+}
+
+.ios-squircle-input {
+  border-radius: 12px;
+}
+
+/* Real-time blur glassmorphism */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.65);
+  backdrop-filter: blur(20px) saturate(190%);
+  -webkit-backdrop-filter: blur(20px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+}
+
+.glass-panel-dark {
+  background: rgba(29, 29, 31, 0.82);
+  backdrop-filter: blur(20px) saturate(120%);
+  -webkit-backdrop-filter: blur(20px) saturate(120%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.glass-modal {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(30px);
+  -webkit-backdrop-filter: blur(30px);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+/* Apple design guidelines custom scrolls */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.12);
+  border-radius: 99px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.25);
+}
