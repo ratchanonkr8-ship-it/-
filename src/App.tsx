@@ -24,6 +24,7 @@ import SegmentedControl from "./components/SegmentedControl";
 import RoomSelector from "./components/RoomSelector";
 import BookingCard from "./components/BookingCard";
 import EditBookingModal from "./components/EditBookingModal";
+import { ViewBookingModal } from "./components/ViewBookingModal";
 import AddBookingForm from "./components/AddBookingForm";
 import DynamicIsland from "./components/DynamicIsland";
 import CustomConfirmModal from "./components/CustomConfirmModal";
@@ -74,9 +75,11 @@ export default function App() {
 
   // Revenue month controller
   const [revenueMonth, setRevenueMonth] = useState(() => new Date(2026, 5, 11)); // June 11, 2026
+  const [revenueTab, setRevenueTab] = useState<'paid' | 'unpaid' | 'sponsored'>('paid');
 
   // Editing dialog target state
   const [editingBooking, setEditingBooking] = useState<Booking | null>(null);
+  const [viewingBooking, setViewingBooking] = useState<Booking | null>(null);
 
   // Helper trigger notification
   const triggerToast = (text: string, type: "success" | "error" | "info" = "success") => {
@@ -355,6 +358,9 @@ Check out : ${co.date}
     try {
       await updateDoc(doc(db, 'bookings', String(id)), { paymentStatus: status });
       triggerToast(`อัปเดตสถานะการชำระเงินสำเร็จ`, "success");
+      // Switch to Revenue Tab and select the appropriate sub-tab
+      setRevenueTab(status);
+      setActiveTab('revenue');
     } catch (e) {
       triggerToast(`❌ อัปเดตสถานะล้มเหลว`, "error");
       handleFirestoreError(e, OperationType.UPDATE, `bookings/${id}`);
@@ -400,12 +406,20 @@ Check out : ${co.date}
     );
   });
 
-  const totalMonthlyRevenue = filteredRevenueBookings.reduce(
+  const paidBookings = filteredRevenueBookings.filter(b => b.paymentStatus === 'paid');
+  const unpaidBookings = filteredRevenueBookings.filter(b => b.paymentStatus === 'unpaid' || !b.paymentStatus);
+  const sponsoredBookings = filteredRevenueBookings.filter(b => b.paymentStatus === 'sponsored');
+
+  const currentTabBookings = revenueTab === 'paid' ? paidBookings 
+                           : revenueTab === 'unpaid' ? unpaidBookings 
+                           : sponsoredBookings;
+
+  const totalMonthlyRevenue = currentTabBookings.reduce(
     (sum, b) => sum + getSubRevenueOfBooking(b),
     0
   );
 
-  const totalNightsBooked = filteredRevenueBookings.reduce((sum, b) => {
+  const totalNightsBooked = currentTabBookings.reduce((sum, b) => {
     return sum + calculateDuration(b.checkIn, b.checkOut) * b.rooms.length;
   }, 0);
 
@@ -702,11 +716,39 @@ Check out : ${co.date}
                 </motion.button>
               </div>
 
+              {/* Sub-tabs for Payment Status */}
+              <div className="flex bg-neutral-100/80 p-1 rounded-xl border border-white/50 backdrop-blur-sm">
+                <button
+                  onClick={() => setRevenueTab('paid')}
+                  className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-colors ${
+                    revenueTab === 'paid' ? 'bg-white text-emerald-700 shadow-sm' : 'text-neutral-500 hover:text-neutral-700'
+                  }`}
+                >
+                  จ่ายแล้ว
+                </button>
+                <button
+                  onClick={() => setRevenueTab('unpaid')}
+                  className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-colors ${
+                    revenueTab === 'unpaid' ? 'bg-white text-rose-700 shadow-sm' : 'text-neutral-500 hover:text-neutral-700'
+                  }`}
+                >
+                  ยังไม่ได้จ่าย
+                </button>
+                <button
+                  onClick={() => setRevenueTab('sponsored')}
+                  className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-colors ${
+                    revenueTab === 'sponsored' ? 'bg-white text-blue-700 shadow-sm' : 'text-neutral-500 hover:text-neutral-700'
+                  }`}
+                >
+                  สนับสนุน
+                </button>
+              </div>
+
               {/* Bento styled statistics cards */}
               <div className="grid grid-cols-3 gap-3">
                 <div className="bg-white/80 backdrop-blur-md p-4 rounded-2xl border border-white/50 shadow-apple-soft text-center space-y-1">
                   <span className="text-[22px] font-serif font-bold text-neutral-900 leading-none">
-                    {filteredRevenueBookings.length}
+                    {currentTabBookings.length}
                   </span>
                   <p className="text-[10px] font-bold uppercase text-neutral-400 tracking-wider">
                     ยอดจองห้อง
@@ -720,12 +762,12 @@ Check out : ${co.date}
                     จำนวนคืนพัก
                   </p>
                 </div>
-                <div className="bg-amber-500/10 p-4 rounded-2xl border border-amber-500/20 shadow-apple-soft text-center space-y-1">
-                  <span className="text-[17px] font-serif font-extrabold text-amber-600 leading-none">
+                <div className={`${revenueTab === 'paid' ? 'bg-emerald-500/10 border-emerald-500/20' : revenueTab === 'unpaid' ? 'bg-rose-500/10 border-rose-500/20' : 'bg-blue-500/10 border-blue-500/20'} p-4 rounded-2xl border shadow-apple-soft text-center space-y-1`}>
+                  <span className={`text-[17px] font-serif font-extrabold leading-none ${revenueTab === 'paid' ? 'text-emerald-600' : revenueTab === 'unpaid' ? 'text-rose-600' : 'text-blue-600'}`}>
                     {totalMonthlyRevenue.toLocaleString()}฿
                   </span>
-                  <p className="text-[9px] font-extrabold uppercase text-amber-800 tracking-widest block pt-1.5 pb-0.5">
-                    รายได้ทั้งหมด
+                  <p className={`text-[9px] font-extrabold uppercase tracking-widest block pt-1.5 pb-0.5 ${revenueTab === 'paid' ? 'text-emerald-800' : revenueTab === 'unpaid' ? 'text-rose-800' : 'text-blue-800'}`}>
+                    {revenueTab === 'paid' ? 'รายได้ที่พัก' : revenueTab === 'unpaid' ? 'ยังไม่ได้จ่าย' : 'สนับสนุน'}
                   </p>
                 </div>
               </div>
@@ -733,18 +775,19 @@ Check out : ${co.date}
               {/* Detail historical lists */}
               <div className="space-y-2">
                 <h4 className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider">
-                  รายละเอียดรายการรับเงินเดือนนี้
+                  {revenueTab === 'paid' ? 'รายละเอียดสรุปรายได้' : revenueTab === 'unpaid' ? 'รายละเอียดรายการยังไม่ได้จ่ายเงิน' : 'รายละเอียดรายการสนับสนุน'}
                 </h4>
 
                 <div className="space-y-2 max-h-[46vh] overflow-y-auto pr-1">
-                  {filteredRevenueBookings.map((b) => {
+                  {currentTabBookings.map((b) => {
                     const { total } = calculatePrice(b.rooms, b.checkIn, b.checkOut);
                     return (
                       <motion.div
                         key={b.id}
                         initial={{ opacity: 0, x: -5 }}
                         animate={{ opacity: 1, x: 0 }}
-                        className="bg-white/60 p-3.5 rounded-xl border border-white/50 flex justify-between items-center shadow-apple-soft hover:bg-white transition-all text-xs font-sans"
+                        onClick={() => setViewingBooking(b)}
+                        className="bg-white/60 p-3.5 rounded-xl border border-white/50 flex justify-between items-center shadow-apple-soft hover:bg-white transition-all text-xs font-sans cursor-pointer"
                       >
                         <div className="space-y-1 min-w-0">
                           <p className="font-semibold text-neutral-800 truncate">{b.name}</p>
@@ -753,16 +796,16 @@ Check out : ${co.date}
                             {b.rooms.join(", ")}
                           </p>
                         </div>
-                        <span className="font-extrabold text-amber-600 flex-shrink-0">
+                        <span className={`font-extrabold flex-shrink-0 ${revenueTab === 'paid' ? 'text-emerald-600' : revenueTab === 'unpaid' ? 'text-rose-600' : 'text-blue-600'}`}>
                           {total.toLocaleString()}฿
                         </span>
                       </motion.div>
                     );
                   })}
 
-                  {filteredRevenueBookings.length === 0 && (
+                  {currentTabBookings.length === 0 && (
                     <div className="text-center py-20 bg-white/40 border border-white/50 backdrop-blur-md rounded-2xl text-neutral-400 p-6 leading-relaxed italic text-xs font-sans">
-                      ยังไม่มีรายการทำสัญญาเช่าพักในเดือน {MONTHS_TH[revenueMonth.getMonth()]} นี้
+                      ไม่มีรายการในหมวดหมู่นี้สำหรับเดือน {MONTHS_TH[revenueMonth.getMonth()]}
                     </div>
                   )}
                 </div>
@@ -909,6 +952,13 @@ Check out : ${co.date}
         booking={editingBooking}
         onClose={() => setEditingBooking(null)}
         onSave={handleSaveEditedBooking}
+        calculatePrice={calculatePrice}
+      />
+
+      {/* Viewing Dialog Modal Handler Popup */}
+      <ViewBookingModal
+        booking={viewingBooking}
+        onClose={() => setViewingBooking(null)}
         calculatePrice={calculatePrice}
       />
 
